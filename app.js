@@ -1,123 +1,209 @@
-// ===============================
-// ORIGINAL DATA (DO NOT MODIFY)
-// ===============================
+const RecipeApp = (function () {
 
-const recipes = [
-  { id: 1, name: "Pasta Alfredo", difficulty: "Easy", time: 25 },
-  { id: 2, name: "Chicken Biryani", difficulty: "Hard", time: 60 },
-  { id: 3, name: "Grilled Sandwich", difficulty: "Easy", time: 10 },
-  { id: 4, name: "Paneer Butter Masala", difficulty: "Medium", time: 40 },
-  { id: 5, name: "Omelette", difficulty: "Easy", time: 5 },
-  { id: 6, name: "Pizza", difficulty: "Medium", time: 30 },
-  { id: 7, name: "Fried Rice", difficulty: "Medium", time: 20 },
-  { id: 8, name: "Chocolate Cake", difficulty: "Hard", time: 90 }
-];
+  let recipes = [
+    {
+      id: 1,
+      title: "Pasta",
+      category: "Italian",
+      rating: 4.5,
+      ingredients: ["200g Pasta", "2 Tomatoes", "Salt", "Olive Oil"],
+      steps: [
+        "Boil water",
+        {
+          step: "Cook pasta",
+          substeps: [
+            "Add pasta to boiling water",
+            "Cook for 8-10 minutes",
+            "Drain water"
+          ]
+        },
+        "Prepare sauce",
+        "Mix pasta with sauce"
+      ]
+    },
+    {
+      id: 2,
+      title: "Sandwich",
+      category: "Snack",
+      rating: 4.2,
+      ingredients: ["Bread", "Butter", "Vegetables", "Cheese"],
+      steps: [
+        "Take two bread slices",
+        {
+          step: "Add fillings",
+          substeps: [
+            "Spread butter",
+            "Add vegetables",
+            {
+              step: "Add cheese layer",
+              substeps: [
+                "Place cheese slice",
+                "Sprinkle herbs"
+              ]
+            }
+          ]
+        },
+        "Close sandwich and serve"
+      ]
+    },
+    {
+      id: 3,
+      title: "Salad",
+      category: "Healthy",
+      rating: 4.0,
+      ingredients: ["Lettuce", "Tomatoes", "Cucumber", "Dressing"],
+      steps: [
+        "Chop vegetables",
+        "Mix all vegetables in a bowl",
+        "Add dressing and toss"
+      ]
+    }
+  ];
 
-
-// ===============================
-// STATE
-// ===============================
-
-let currentFilter = "ALL";
-let currentSort = null;
-
-
-// ===============================
-// PURE FILTER FUNCTION
-// ===============================
-
-function filterRecipes(data, filterType) {
-  if (filterType === "ALL") {
-    return data;
+  // Recursive function to render nested steps
+  function renderSteps(steps) {
+    const ul = document.createElement("ul");
+    steps.forEach(step => {
+      const li = document.createElement("li");
+      if (typeof step === "string") {
+        li.textContent = step;
+      } else {
+        li.textContent = step.step;
+        if (step.substeps) {
+          li.appendChild(renderSteps(step.substeps)); // recursion
+        }
+      }
+      ul.appendChild(li);
+    });
+    return ul;
   }
 
-  if (filterType === "QUICK") {
-    return data.filter(recipe => recipe.time < 30);
+  function renderIngredients(ingredients) {
+    const ul = document.createElement("ul");
+    ingredients.forEach(item => {
+      const li = document.createElement("li");
+      li.textContent = item;
+      ul.appendChild(li);
+    });
+    return ul;
   }
 
-  return data.filter(recipe => recipe.difficulty === filterType);
-}
+  function renderRecipes(data) {
+    const container = document.getElementById("recipe-container");
+    container.innerHTML = "";
 
+    data.forEach(recipe => {
+      const card = document.createElement("div");
+      card.classList.add("recipe-card");
 
-// ===============================
-// PURE SORT FUNCTION
-// ===============================
+      card.innerHTML = `
+        <h3>${recipe.title}</h3>
+        <button class="toggle-steps" data-id="${recipe.id}">Show Steps</button>
+        <button class="toggle-ingredients" data-id="${recipe.id}">Show Ingredients</button>
+        <div class="steps hidden" id="steps-${recipe.id}"></div>
+        <div class="ingredients hidden" id="ingredients-${recipe.id}"></div>
+      `;
 
-function sortRecipes(data, sortType) {
-  const copiedData = [...data]; // avoid mutation
-
-  if (sortType === "NAME") {
-    return copiedData.sort((a, b) =>
-      a.name.localeCompare(b.name)
-    );
+      container.appendChild(card);
+    });
   }
 
-  if (sortType === "TIME") {
-    return copiedData.sort((a, b) =>
-      a.time - b.time
-    );
+  function addEventListeners() {
+    document.getElementById("recipe-container")
+      .addEventListener("click", function (e) {
+        const id = e.target.dataset.id;
+        if (!id) return;
+
+        const recipe = recipes.find(r => r.id == id);
+
+        if (e.target.classList.contains("toggle-steps")) {
+          const stepsDiv = document.getElementById(`steps-${id}`);
+          stepsDiv.innerHTML = "";
+          stepsDiv.appendChild(renderSteps(recipe.steps));
+          stepsDiv.classList.toggle("hidden");
+          e.target.textContent = stepsDiv.classList.contains("hidden") ? "Show Steps" : "Hide Steps";
+        }
+
+        if (e.target.classList.contains("toggle-ingredients")) {
+          const ingDiv = document.getElementById(`ingredients-${id}`);
+          ingDiv.innerHTML = "";
+          ingDiv.appendChild(renderIngredients(recipe.ingredients));
+          ingDiv.classList.toggle("hidden");
+          e.target.textContent = ingDiv.classList.contains("hidden") ? "Show Ingredients" : "Hide Ingredients";
+        }
+      });
   }
 
-  return copiedData;
-}
-
-
-// ===============================
-// CENTRAL UPDATE FUNCTION
-// ===============================
-
-function updateDisplay() {
-  const filtered = filterRecipes(recipes, currentFilter);
-  const sorted = sortRecipes(filtered, currentSort);
-  renderRecipes(sorted);
-}
-
-
-// ===============================
-// BUTTON HANDLERS
-// ===============================
-
-function setFilter(filterType) {
-  currentFilter = filterType;
-  updateDisplay();
-}
-
-function setSort(sortType) {
-  currentSort = sortType;
-  updateDisplay();
-}
-
-
-// ===============================
-// RENDER FUNCTION
-// ===============================
-
-function renderRecipes(data) {
-  const container = document.getElementById("recipeContainer");
-  container.innerHTML = "";
-
-  if (data.length === 0) {
-    container.innerHTML = "<p>No recipes found.</p>";
-    return;
+  function init(data) {
+    recipes = data;
+    renderRecipes(recipes);
+    addEventListeners();
   }
 
-  data.forEach(recipe => {
-    const card = document.createElement("div");
-    card.className = "recipe-card";
+  return {
+    init
+  };
 
-    card.innerHTML = `
-      <h3>${recipe.name}</h3>
-      <p><strong>Difficulty:</strong> ${recipe.difficulty}</p>
-      <p><strong>Time:</strong> ${recipe.time} mins</p>
-    `;
+})();
 
-    container.appendChild(card);
-  });
-}
+// Initialize app
+RecipeApp.init([
+  {
+    id: 1,
+    title: "Pasta",
+    category: "Italian",
+    rating: 4.5,
+    ingredients: ["200g Pasta", "2 Tomatoes", "Salt", "Olive Oil"],
+    steps: [
+      "Boil water",
+      {
+        step: "Cook pasta",
+        substeps: [
+          "Add pasta to boiling water",
+          "Cook for 8-10 minutes",
+          "Drain water"
+        ]
+      },
+      "Prepare sauce",
+      "Mix pasta with sauce"
+    ]
+  },
+  {
+    id: 2,
+    title: "Sandwich",
+    category: "Snack",
+    rating: 4.2,
+    ingredients: ["Bread", "Butter", "Vegetables", "Cheese"],
+    steps: [
+      "Take two bread slices",
+      {
+        step: "Add fillings",
+        substeps: [
+          "Spread butter",
+          "Add vegetables",
+          {
+            step: "Add cheese layer",
+            substeps: [
+              "Place cheese slice",
+              "Sprinkle herbs"
+            ]
+          }
+        ]
+      },
+      "Close sandwich and serve"
+    ]
+  },
+  {
+    id: 3,
+    title: "Salad",
+    category: "Healthy",
+    rating: 4.0,
+    ingredients: ["Lettuce", "Tomatoes", "Cucumber", "Dressing"],
+    steps: [
+      "Chop vegetables",
+      "Mix all vegetables in a bowl",
+      "Add dressing and toss"
+    ]
+  }
+]);
 
-
-// ===============================
-// INITIAL LOAD
-// ===============================
-
-document.addEventListener("DOMContentLoaded", updateDisplay);
