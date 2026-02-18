@@ -1,209 +1,205 @@
-const RecipeApp = (function () {
+(function () {
 
-  let recipes = [
+  // ==========================
+  // DATA
+  // ==========================
+
+  const recipes = [
     {
       id: 1,
-      title: "Pasta",
-      category: "Italian",
-      rating: 4.5,
-      ingredients: ["200g Pasta", "2 Tomatoes", "Salt", "Olive Oil"],
-      steps: [
-        "Boil water",
-        {
-          step: "Cook pasta",
-          substeps: [
-            "Add pasta to boiling water",
-            "Cook for 8-10 minutes",
-            "Drain water"
-          ]
-        },
-        "Prepare sauce",
-        "Mix pasta with sauce"
-      ]
+      title: "Pancakes",
+      difficulty: "easy",
+      time: 20,
+      description: "Fluffy breakfast pancakes.",
+      ingredients: ["Flour", "Milk", "Eggs"],
     },
     {
       id: 2,
-      title: "Sandwich",
-      category: "Snack",
-      rating: 4.2,
-      ingredients: ["Bread", "Butter", "Vegetables", "Cheese"],
-      steps: [
-        "Take two bread slices",
-        {
-          step: "Add fillings",
-          substeps: [
-            "Spread butter",
-            "Add vegetables",
-            {
-              step: "Add cheese layer",
-              substeps: [
-                "Place cheese slice",
-                "Sprinkle herbs"
-              ]
-            }
-          ]
-        },
-        "Close sandwich and serve"
-      ]
+      title: "Spaghetti",
+      difficulty: "medium",
+      time: 40,
+      description: "Classic Italian pasta.",
+      ingredients: ["Pasta", "Tomato", "Garlic"],
     },
     {
       id: 3,
       title: "Salad",
-      category: "Healthy",
-      rating: 4.0,
-      ingredients: ["Lettuce", "Tomatoes", "Cucumber", "Dressing"],
-      steps: [
-        "Chop vegetables",
-        "Mix all vegetables in a bowl",
-        "Add dressing and toss"
-      ]
+      difficulty: "easy",
+      time: 10,
+      description: "Healthy vegetable salad.",
+      ingredients: ["Lettuce", "Tomato", "Cucumber"],
     }
   ];
 
-  // Recursive function to render nested steps
-  function renderSteps(steps) {
-    const ul = document.createElement("ul");
-    steps.forEach(step => {
-      const li = document.createElement("li");
-      if (typeof step === "string") {
-        li.textContent = step;
-      } else {
-        li.textContent = step.step;
-        if (step.substeps) {
-          li.appendChild(renderSteps(step.substeps)); // recursion
-        }
-      }
-      ul.appendChild(li);
-    });
-    return ul;
-  }
+  // ==========================
+  // STATE
+  // ==========================
 
-  function renderIngredients(ingredients) {
-    const ul = document.createElement("ul");
-    ingredients.forEach(item => {
-      const li = document.createElement("li");
-      li.textContent = item;
-      ul.appendChild(li);
-    });
-    return ul;
-  }
+  let currentFilter = "all";
+  let currentSort = null;
+  let searchQuery = "";
+  let favorites = JSON.parse(localStorage.getItem("recipeFavorites")) || [];
+  let debounceTimer;
 
-  function renderRecipes(data) {
-    const container = document.getElementById("recipe-container");
-    container.innerHTML = "";
+  // ==========================
+  // DOM
+  // ==========================
 
-    data.forEach(recipe => {
-      const card = document.createElement("div");
-      card.classList.add("recipe-card");
+  const container = document.getElementById("recipe-container");
+  const filterButtons = document.querySelectorAll("[data-filter]");
+  const sortButtons = document.querySelectorAll("[data-sort]");
+  const searchInput = document.getElementById("search-input");
+  const clearSearchBtn = document.getElementById("clear-search");
+  const counter = document.getElementById("recipe-counter");
 
-      card.innerHTML = `
+  // ==========================
+  // RENDER
+  // ==========================
+
+  const createCard = (recipe) => {
+    const isFav = favorites.includes(recipe.id);
+
+    return `
+      <div class="recipe-card">
+        <span class="favorite-btn ${isFav ? "favorite" : ""}" 
+              data-id="${recipe.id}">
+          ❤
+        </span>
         <h3>${recipe.title}</h3>
-        <button class="toggle-steps" data-id="${recipe.id}">Show Steps</button>
-        <button class="toggle-ingredients" data-id="${recipe.id}">Show Ingredients</button>
-        <div class="steps hidden" id="steps-${recipe.id}"></div>
-        <div class="ingredients hidden" id="ingredients-${recipe.id}"></div>
-      `;
-
-      container.appendChild(card);
-    });
-  }
-
-  function addEventListeners() {
-    document.getElementById("recipe-container")
-      .addEventListener("click", function (e) {
-        const id = e.target.dataset.id;
-        if (!id) return;
-
-        const recipe = recipes.find(r => r.id == id);
-
-        if (e.target.classList.contains("toggle-steps")) {
-          const stepsDiv = document.getElementById(`steps-${id}`);
-          stepsDiv.innerHTML = "";
-          stepsDiv.appendChild(renderSteps(recipe.steps));
-          stepsDiv.classList.toggle("hidden");
-          e.target.textContent = stepsDiv.classList.contains("hidden") ? "Show Steps" : "Hide Steps";
-        }
-
-        if (e.target.classList.contains("toggle-ingredients")) {
-          const ingDiv = document.getElementById(`ingredients-${id}`);
-          ingDiv.innerHTML = "";
-          ingDiv.appendChild(renderIngredients(recipe.ingredients));
-          ingDiv.classList.toggle("hidden");
-          e.target.textContent = ingDiv.classList.contains("hidden") ? "Show Ingredients" : "Hide Ingredients";
-        }
-      });
-  }
-
-  function init(data) {
-    recipes = data;
-    renderRecipes(recipes);
-    addEventListeners();
-  }
-
-  return {
-    init
+        <p>${recipe.description}</p>
+        <p><strong>Time:</strong> ${recipe.time} mins</p>
+        <p><strong>Difficulty:</strong> ${recipe.difficulty}</p>
+      </div>
+    `;
   };
 
+  const render = (data) => {
+    container.innerHTML = data.map(createCard).join("");
+  };
+
+  // ==========================
+  // FILTERS
+  // ==========================
+
+  const applySearch = (data) => {
+    const query = searchQuery.toLowerCase().trim();
+
+    return data.filter(recipe => {
+      const titleMatch = recipe.title.toLowerCase().includes(query);
+      const ingredientMatch = recipe.ingredients.some(ing =>
+        ing.toLowerCase().includes(query)
+      );
+      const descriptionMatch = recipe.description.toLowerCase().includes(query);
+
+      return titleMatch || ingredientMatch || descriptionMatch;
+    });
+  };
+
+  const applyFilter = (data) => {
+    if (currentFilter === "favorites") {
+      return data.filter(r => favorites.includes(r.id));
+    }
+    if (currentFilter === "all") return data;
+    return data.filter(r => r.difficulty === currentFilter);
+  };
+
+  const applySort = (data) => {
+    if (!currentSort) return data;
+
+    const sorted = [...data];
+
+    if (currentSort === "time") {
+      sorted.sort((a, b) => a.time - b.time);
+    }
+
+    if (currentSort === "name") {
+      sorted.sort((a, b) => a.title.localeCompare(b.title));
+    }
+
+    return sorted;
+  };
+
+  const updateCounter = (visible) => {
+    counter.textContent = `Showing ${visible} of ${recipes.length} recipes`;
+  };
+
+  const updateDisplay = () => {
+    let updated = applySearch(recipes);
+    updated = applyFilter(updated);
+    updated = applySort(updated);
+
+    updateCounter(updated.length);
+    render(updated);
+  };
+
+  // ==========================
+  // FAVORITES
+  // ==========================
+
+  const toggleFavorite = (id) => {
+    if (favorites.includes(id)) {
+      favorites = favorites.filter(f => f !== id);
+    } else {
+      favorites.push(id);
+    }
+
+    localStorage.setItem("recipeFavorites", JSON.stringify(favorites));
+    updateDisplay();
+  };
+
+  // ==========================
+  // EVENTS
+  // ==========================
+
+  filterButtons.forEach(btn => {
+    btn.addEventListener("click", () => {
+      currentFilter = btn.dataset.filter;
+      document.querySelector(".active")?.classList.remove("active");
+      btn.classList.add("active");
+      updateDisplay();
+    });
+  });
+
+  sortButtons.forEach(btn => {
+    btn.addEventListener("click", () => {
+      currentSort = btn.dataset.sort;
+      updateDisplay();
+    });
+  });
+
+  searchInput.addEventListener("input", () => {
+    clearTimeout(debounceTimer);
+
+    debounceTimer = setTimeout(() => {
+      searchQuery = searchInput.value;
+      clearSearchBtn.classList.toggle("hidden", !searchQuery);
+      updateDisplay();
+    }, 300);
+  });
+
+  clearSearchBtn.addEventListener("click", () => {
+    searchInput.value = "";
+    searchQuery = "";
+    clearSearchBtn.classList.add("hidden");
+    updateDisplay();
+  });
+
+  container.addEventListener("click", (e) => {
+    if (e.target.classList.contains("favorite-btn")) {
+      const id = Number(e.target.dataset.id);
+      toggleFavorite(id);
+    }
+  });
+
+  // ==========================
+  // INIT
+  // ==========================
+
+  const init = () => {
+    console.log("RecipeJS Part 4 Initialized 🚀");
+    updateDisplay();
+  };
+
+  init();
+
 })();
-
-// Initialize app
-RecipeApp.init([
-  {
-    id: 1,
-    title: "Pasta",
-    category: "Italian",
-    rating: 4.5,
-    ingredients: ["200g Pasta", "2 Tomatoes", "Salt", "Olive Oil"],
-    steps: [
-      "Boil water",
-      {
-        step: "Cook pasta",
-        substeps: [
-          "Add pasta to boiling water",
-          "Cook for 8-10 minutes",
-          "Drain water"
-        ]
-      },
-      "Prepare sauce",
-      "Mix pasta with sauce"
-    ]
-  },
-  {
-    id: 2,
-    title: "Sandwich",
-    category: "Snack",
-    rating: 4.2,
-    ingredients: ["Bread", "Butter", "Vegetables", "Cheese"],
-    steps: [
-      "Take two bread slices",
-      {
-        step: "Add fillings",
-        substeps: [
-          "Spread butter",
-          "Add vegetables",
-          {
-            step: "Add cheese layer",
-            substeps: [
-              "Place cheese slice",
-              "Sprinkle herbs"
-            ]
-          }
-        ]
-      },
-      "Close sandwich and serve"
-    ]
-  },
-  {
-    id: 3,
-    title: "Salad",
-    category: "Healthy",
-    rating: 4.0,
-    ingredients: ["Lettuce", "Tomatoes", "Cucumber", "Dressing"],
-    steps: [
-      "Chop vegetables",
-      "Mix all vegetables in a bowl",
-      "Add dressing and toss"
-    ]
-  }
-]);
-

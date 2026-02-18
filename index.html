@@ -1,14 +1,43 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>RecipeJS Part 3</title>
-  <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RecipeJS - Functional Cooking Companion</title>
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <h1>RecipeJS Part 3</h1>
-  <div id="recipe-container"></div>
+
+  <header>
+    <h1>🍳 RecipeJS</h1>
+
+    <div class="search-container">
+      <input type="text" id="search-input" placeholder="Search recipes..." />
+      <button id="clear-search" class="hidden">✖</button>
+    </div>
+  </header>
+
+  <main>
+
+    <div class="controls">
+      <div class="filters">
+        <button data-filter="all" class="active">All</button>
+        <button data-filter="easy">Easy</button>
+        <button data-filter="medium">Medium</button>
+        <button data-filter="favorites">Favorites</button>
+      </div>
+
+      <div class="sorts">
+        <button data-sort="time">Sort by Time</button>
+        <button data-sort="name">Sort A-Z</button>
+      </div>
+    </div>
+
+    <p id="recipe-counter"></p>
+
+    <div id="recipe-container" class="recipe-grid"></div>
+
+  </main>
 
   <script src="app.js"></script>
 </body>
